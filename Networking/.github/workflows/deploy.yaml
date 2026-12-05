@@ -5,41 +5,46 @@ on:
     branches:
       - main
     paths:
-      - template.yaml
-      - .github/workflows/deploy.yaml
+      - "Networking/template/**"
+      - ".github/workflows/deploy.yaml"
   push:
     branches:
       - main
     paths:
-      - template.yaml
-      - .github/workflows/deploy.yaml
+      - "Networking/template/**"
+      - ".github/workflows/deploy.yaml"
+
+env:
+  STACK_NAME: ritiual-networking
+  TEMPLATE_FILE: Networking/template/template.yaml
+
 jobs:
+  # ---------------- TEST ----------------
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: python Setup
-        uses: actions/setup-python@v4
+      - name: Python setup
+        uses: actions/setup-python@v5
         with:
-          python-version: 3.11
+          python-version: "3.11"
 
       - name: Lint template (cfn-lint)
         run: |
           pip install cfn-lint
-          cfn-lint "Networking/*/*.yaml"
+          cfn-lint "$TEMPLATE_FILE"
 
-      - name: Security Scan
-        uses: aquasecurity/trivy-action@master
+      - name: Security scan (Trivy)
+        uses: aquasecurity/trivy-action@master   # pin to a release tag for stability
         with:
-          scan-type: 'template'
-          format: 'table'
-          severity-threshold: 'CRITICAL'
-          exit-code: '1'
-          ignore-unfixed: true
-          scan-ref: 'Networking/template/template.yaml'
-      
+          scan-type: config
+          scan-ref: Networking/template
+          format: table
+          severity: CRITICAL
+          exit-code: "1"
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -49,39 +54,50 @@ jobs:
 
       - name: Validate template with CloudFormation
         run: |
-          aws cloudformation validate-template --template-body file://Networking/template/template.yaml
-      
-#----- Preview (PR only) ---------------
-preview:
-  if: github.event_name == 'pull_request'
-  needs: test
-  runs-on: ubuntu-latest
-  steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+          aws cloudformation validate-template \
+            --template-body "file://$TEMPLATE_FILE"
 
-    - name: Config aws credintial 
-      uses: aws-actions/configure-aws-credentials@v4
-      with: 
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: ${{ secrets.AWS_REGION }}
-    
-    - name: Create change set
-      run: |
-        aws cloudformation create-change-set \
-          --stack-name ritiual_networking \
-          --template-body file://Networking/template/template.yaml \
-          --capabilities CAPABILITY_NAMED_IAM
-          --no-execute-changeset
-          --no-fail-on-empty-changeset
+  # ---------------- PREVIEW (PR only) ----------------
+  preview:
+    if: github.event_name == 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-#---------- Deploy (Push only) ----------------
-deploy:
-  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  needs: test
-  runs-on: ubuntu-latest
-  enviornment: production
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Create change set (not executed)
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK_NAME" \
+            --template-file "$TEMPLATE_FILE" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-execute-changeset \
+            --no-fail-on-empty-changeset
+
+  # ---------------- DEPLOY (push to main only) ----------------
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
   steps:
     - name: Checkout code
