@@ -1,4 +1,4 @@
-name: Deploy Cloudformation Stack
+name: Deploy Cloudformation Stack for application
 
 on:
   pull_request:
