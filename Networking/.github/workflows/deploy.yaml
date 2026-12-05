@@ -1,0 +1,50 @@
+name: Deploy Cloudformation Stack
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - template.yaml
+      - .github/workflows/deploy.yaml
+  push:
+    branches:
+      - main
+    paths:
+      - template.yaml
+      - .github/workflows/deploy.yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: python Setup
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+
+      - name: Lint template (cfn-lint)
+        run: |
+          pip install cfn-lint
+          cfn-lint "Networking/*/*.yaml"
+
+      - name: Security Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'template'
+          format: 'table'
+          severity-threshold: 'CRITICAL'
+          exit-code: '1'
+          ignore-unfixed: true
+          scan-ref: 'Networking/template/template.yaml'
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Validate template with CloudFormation
