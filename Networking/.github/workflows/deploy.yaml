@@ -1,0 +1,108 @@
+name: Deploy Cloudformation Stack
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - template.yaml
+      - .github/workflows/deploy.yaml
+  push:
+    branches:
+      - main
+    paths:
+      - template.yaml
+      - .github/workflows/deploy.yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: python Setup
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+
+      - name: Lint template (cfn-lint)
+        run: |
+          pip install cfn-lint
+          cfn-lint "Networking/*/*.yaml"
+
+      - name: Security Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'template'
+          format: 'table'
+          severity-threshold: 'CRITICAL'
+          exit-code: '1'
+          ignore-unfixed: true
+          scan-ref: 'Networking/template/template.yaml'
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Validate template with CloudFormation
+        run: |
+          aws cloudformation validate-template --template-body file://Networking/template/template.yaml
+      
+#----- Preview (PR only) ---------------
+preview:
+  if: github.event_name == 'pull_request'
+  needs: test
+  runs-on: ubuntu-latest
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Config aws credintial 
+      uses: aws-actions/configure-aws-credentials@v4
+      with: 
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ secrets.AWS_REGION }}
+    
+    - name: Create change set
+      run: |
+        aws cloudformation create-change-set \
+          --stack-name ritiual_networking \
+          --template-body file://Networking/template/template.yaml \
+          --capabilities CAPABILITY_NAMED_IAM
+          --no-execute-changeset
+          --no-fail-on-empty-changeset
+
+#---------- Deploy (Push only) ----------------
+deploy:
+  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  needs: test
+  runs-on: ubuntu-latest
+  enviornment: production
+
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Config aws credintial 
+      uses: aws-actions/configure-aws-credentials@v4
+      with: 
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ secrets.AWS_REGION }}
+    
+    - name: Deploy CloudFormation Stack
+      run: | 
+        aws cloudformation deploy \
+          --stack-name ritiual_networking \
+          --template-file Networking/template/template.yaml \
+          --capabilities CAPABILITY_NAMED_IAM
+    
+    - name: Show Stack Outputs
+      run: |
+        aws cloudformation describe-stacks \
+          --stack-name ritiual_networking \
+          --query "Stacks[0].Outputs" --output table
