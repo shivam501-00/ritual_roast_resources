@@ -5,14 +5,14 @@ on:
       - main
     paths:
       - "Resources/Docker_EC2.yaml"
-      - "./github/workflows/resource.yml"
+      - ".github/workflows/resource.yml"
 
   push:
     branches:
       - main 
     paths:
       - "Resources/Docker_EC2.yaml"
-      - "./github/workflows/resource.yml"
+      - ".github/workflows/resource.yml"
 
 env:
   STACK_NAME: ritiual-docker-ec2
