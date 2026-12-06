@@ -81,7 +81,7 @@ jobs:
             --stack-name "$STACK_NAME" \
             --template-file "$TEMPLATE_FILE" \
             --capabilities "CAPABILITY_NAMED_IAM" \
-            --no-execution-changeset \
+            --no-execute-changeset \
             --no-fail-on-empty-changeset
 
 # ---------------- Deploy -----------------
