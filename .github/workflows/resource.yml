@@ -84,7 +84,7 @@ jobs:
             --no-excution-changeset \
             --no-fail-on-empty-changeset
 
-# ---------------- Deploy ----------------
+# ---------------- Deploy -----------------
   deploy:
     if: github.action == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
