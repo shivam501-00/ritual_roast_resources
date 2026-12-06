@@ -27,7 +27,7 @@ Resources:
       GroupDescription: No inbound ports needed for SSM Session Manager
       VpcId: !ImportValue ritiual-networking-VPCID
 
-  Docker_EC2:  
+  DockerEC2:  
     Type: AWS::EC2::Instance
     Properties:
       ImageID: ami-0717b6e82876e98bf
