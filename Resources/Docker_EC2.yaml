@@ -17,6 +17,7 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - arn:aws:iam::aws:policy/EC2InstanceProfileForImageBuilderECRContainerBuilds
 
   SSMInstanceProfile:
     Type: AWS::IAM::InstanceProfile
@@ -30,20 +31,3 @@ Resources:
       GroupDescription: No inbound ports needed for SSM Session Manager
       VpcId: !ImportValue ritiual-networking-VPCID
 
-  DockerEC2:
-    Type: AWS::EC2::Instance
-    Properties:
-      ImageId: ami-0717b6e82876e98bf
-      InstanceType: t3.micro
-      SubnetId: !ImportValue ritiual-networking-PublicSubnet1
-      SecurityGroupIds:
-        - !Ref SSMSecurityGroup
-      IamInstanceProfile: !Ref SSMInstanceProfile
-      Tags:
-        - Key: Name
-          Value: Docker_EC2
-
-Outputs:
-  InstanceId:
-    Description: Instance id of the docker ec2 instance
-    Value: !Ref DockerEC2
