@@ -1,5 +1,5 @@
 Description: >
-    This Template is to create a docker ec2 instance where we can install docker and create image for docker image
+    This Template is to create a docker ec2 instance for ecs image where we can install docker and create image for docker image
 
 Resources:
   SSMRole_for_docker_ec2:
