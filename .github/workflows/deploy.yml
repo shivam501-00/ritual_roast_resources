@@ -102,12 +102,12 @@ jobs:
       - name: Deploy CloudFormation Stack
         run: | 
           aws cloudformation deploy \
-          --stack-name ritiual_networking \
-          --template-file Networking/template/template.yaml \
+            --stack-name "$STACK_NAME" \
+            --template-file "$TEMPLATE_FILE" \
           --capabilities CAPABILITY_NAMED_IAM
     
       - name: Show Stack Outputs
         run: |
           aws cloudformation describe-stacks \
-          --stack-name ritiual_networking \
+          --stack-name "$STACK_NAME" \
           --query "Stacks[0].Outputs" --output table
