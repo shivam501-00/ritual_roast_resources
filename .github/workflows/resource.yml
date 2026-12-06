@@ -1,4 +1,4 @@
-name: Deploy EC2 instance for docker
+name: Deploy EC2 instance for docker image creation
 on:
   pull_request:
     branches:
