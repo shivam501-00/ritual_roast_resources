@@ -6,13 +6,13 @@ on:
       - main
     paths:
       - "Networking/template/**"
-      - ".github/workflows/deploy.yaml"
+      - ".github/workflows/deploy.yml"
   push:
     branches:
       - main
     paths:
       - "Networking/template/**"
-      - ".github/workflows/deploy.yaml"
+      - ".github/workflows/deploy.yml"
 
 env:
   STACK_NAME: ritiual-networking
