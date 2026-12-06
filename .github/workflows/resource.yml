@@ -1,0 +1,115 @@
+name: Deploy EC2 instance for docker
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "Resources/Docker_EC2.yaml"
+      - "./github/workflows/resource.yml"
+
+  push:
+    branches:
+      - main 
+    paths:
+      - "Resources/Docker_EC2.yaml"
+      - "./github/workflows/resource.yml"
+
+env:
+  STACK_NAME: ritiual-docker-ec2
+  TEMPLATE_FILE: Resources/Docker_EC2.yaml
+
+jobs:
+# ---------------- Test ----------------
+  test: 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: action/checkout@v4
+      
+      - name: Python setup
+        uses: action/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Lint template (cfn-lint)
+        run: |
+          pip install cfn-lint
+          cfn-lint "$TEMPLATE_FILE"
+      
+      - name: Security Scan (Trivy)
+        uses: aquasecurity/trivy-action@master   # pin to a release tag for stability
+        with:
+          scan-type: config
+          scan-ref: Resources/Docker_EC2.yaml
+          format: table
+          severity: CRITICAL
+          exit-code: "1"
+      
+      - name: Configure AWS credential
+        uses: aws-action/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      
+      - name: Validate template with CloudFormation
+        run: |
+          aws cloudformation validate-template \
+            --template-body "file://$TEMPLATE_FILE"
+
+# --- preview (PR Only) ----
+
+preview:
+    runs-on: ubuntu-latest
+    needs: test
+    if : github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout Code
+        uses: action/checkout@v4
+      
+      - name: configure aws credential
+        uses: action/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      
+      - name: Create Change set to check changes in Code(not executed)
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK_NAME" \
+            --template-body "$TEMPLATE_FILE" \
+            --capabilities "CAPABILITY_NAMED_IAM" \
+            --no-excution-changeset \
+            --no-fail-on-empty-changeset
+
+# ---------------- Deploy ----------------
+deploy:
+    if: github.action == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: test
+    enviornment: production
+    steps:
+      - name: checkout code
+        uses: action/checkout@v4
+    
+      - name: config aws creds
+        uses: action/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      
+      - name: Deploy CloudFormation Stack
+        run: | 
+          aws cloudformation deploy \
+            --stack-name "$STACK_NAME" \
+            --template-file "$TEMPLATE_FILE" \
+            --capabilities CAPABILITY_NAMED_IAM
+      
+      - name: Show Stack Outputs
+        run: |
+          aws cloudformation describe-stacks \
+            --stack-name "$STACK_NAME" \
+            --query "Stacks[0].Outputs"
