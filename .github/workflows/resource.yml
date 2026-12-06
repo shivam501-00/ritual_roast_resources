@@ -57,7 +57,7 @@ jobs:
           aws cloudformation validate-template \
             --template-body "file://$TEMPLATE_FILE"
 
-# --- preview (PR Only) -------
+# --- preview (PR Only) ---
 
   preview:
     runs-on: ubuntu-latest
