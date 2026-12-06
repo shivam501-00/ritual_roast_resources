@@ -4,13 +4,6 @@ Description: >
   This template creates a Docker EC2 instance (managed through SSM Session
   Manager) where Docker can be installed and Docker images can be built.
 
-
-Parameters:
-  LatestAmiId:
-    Description: Latest Amazon Linux 2023 AMI (includes the SSM agent), resolved per region
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
-
 Resources:
   SSMRoleForDockerEC2:
     Type: AWS::IAM::Role
