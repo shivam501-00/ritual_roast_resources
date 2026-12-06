@@ -84,7 +84,7 @@ jobs:
             --no-execute-changeset \
             --no-fail-on-empty-changeset
 
-# ---------------- Deploy -----------------
+# ---------------- Deploy --------------------
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
