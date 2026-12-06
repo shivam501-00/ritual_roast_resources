@@ -1,8 +1,11 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
 Description: >
-    This Template is to create a docker ec2 instance where we can install docker and create image for docker image
+  This template creates a Docker EC2 instance (managed through SSM Session
+  Manager) where Docker can be installed and Docker images can be built.
 
 Resources:
-  SSMRole_for_docker_ec2:
+  SSMRoleForDockerEC2:
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -13,13 +16,13 @@ Resources:
               Service: ec2.amazonaws.com
             Action: sts:AssumeRole
       ManagedPolicyArns:
-          - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 
   SSMInstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
       Roles:
-        - !Ref SSMRole_for_docker_ec2
+        - !Ref SSMRoleForDockerEC2
 
   SSMSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -27,25 +30,20 @@ Resources:
       GroupDescription: No inbound ports needed for SSM Session Manager
       VpcId: !ImportValue ritiual-networking-VPCID
 
-  Docker_EC2:  
+  DockerEC2:
     Type: AWS::EC2::Instance
     Properties:
-      ImageID: ami-0717b6e82876e98bf
+      ImageId: ami-0717b6e82876e98bf
       InstanceType: t3.micro
       SubnetId: !ImportValue ritiual-networking-PublicSubnet1
-      AvailabilityZone: ap-south-1a
-      SecurityGroupIds: sg-085b3986283780c41
+      SecurityGroupIds:
+        - !Ref SSMSecurityGroup
       IamInstanceProfile: !Ref SSMInstanceProfile
       Tags:
         - Key: Name
           Value: Docker_EC2
-        
 
 Outputs:
-    Instance_id:
-        Description: "Instance id of the docker ec2 instance"
-        Value: !Ref Docker_EC2
-
-  
-
-      
+  InstanceId:
+    Description: Instance id of the docker ec2 instance
+    Value: !Ref DockerEC2
