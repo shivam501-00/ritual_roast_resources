@@ -79,9 +79,9 @@ jobs:
         run: |
           aws cloudformation deploy \
             --stack-name "$STACK_NAME" \
-            --template-body "$TEMPLATE_FILE" \
+            --template-file "$TEMPLATE_FILE" \
             --capabilities "CAPABILITY_NAMED_IAM" \
-            --no-excution-changeset \
+            --no-execute-changeset \
             --no-fail-on-empty-changeset
 
 # ---------------- Deploy -----------------
