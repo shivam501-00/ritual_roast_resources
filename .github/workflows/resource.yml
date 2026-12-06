@@ -86,7 +86,7 @@ jobs:
 
 # ---------------- Deploy -----------------
   deploy:
-    if: github.action == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     environment: production
