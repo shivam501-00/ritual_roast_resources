@@ -44,8 +44,6 @@ Resources:
     Properties:
       ImageId: !Ref LatestAmiId
       InstanceType: t2.micro
-      SecurityGroupIds:
-        - !Ref SSMSecurityGroup
       IamInstanceProfile: !Ref SSMInstanceProfile
       NetworkInterfaces:
         - DeviceIndex: 0
