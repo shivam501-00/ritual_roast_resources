@@ -48,6 +48,12 @@ Resources:
       SecurityGroupIds:
         - !Ref SSMSecurityGroup
       IamInstanceProfile: !Ref SSMInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: 0
+          AssociatePublicIpAddress: true
+          SubnetId: !ImportValue ritiual-networking-PublicSubnet1
+          GroupSet:
+            - !Ref SSMSecurityGroup
       UserData:
         Fn::Base64: !Sub |
           #!/bin/bash
