@@ -134,7 +134,7 @@ Resources:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref VPC
-      AvailibiltyZone: !Select [0,!GetAZs ""]
+      AvailabilityZone: !Select [0,!GetAZs ""]
       CidrBlock: !Ref PrivateDBSubnet1CIDR
       MapPublicIpOnLaunch: false
       Tags:
@@ -145,7 +145,7 @@ Resources:
     Type: AWS::EC2::Subnet
     Properties:
       VpcId: !Ref VPC
-      AvailibiltyZone: !Select [1,!GetAZs ""]
+      AvailabilityZone: !Select [1,!GetAZs ""]
       CidrBlock: !Ref PrivateDBSubnet2CIDR
       MapPublicIpOnLaunch: false
       Tags:
