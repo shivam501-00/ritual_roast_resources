@@ -15,27 +15,27 @@ Parameters:
     ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
 
 Resources:
-  MySQLInstance:
-    Type: AWS::RDS::DBInstance
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      Engine: mysql
-      EngineVersion: "8.4.10"
-      DBInstanceClass: db.t4g.micro
-      AllocatedStorage: "20"
-      StorageType: gp2
-      StorageEncrypted: true # uses the AWS-managed aws/rds KMS key: free (no KmsKeyId = no customer-managed key cost)
-      MultiAZ: false
-      PubliclyAccessible: false
-      DBName: AWSMYSQL8
-      MasterUsername: !Ref DBUsername
-      ManageMasterUserPassword: true # RDS creates the secret (AWS-managed key, no KMS cost) and deletes it with the DB
-      DBSubnetGroupName: !Ref DBSubnetGroup
-      VPCSecurityGroups:
-        - !Ref DBSecurityGroup
-      BackupRetentionPeriod: 0 # Disables automated backups: no backup storage fees
-      DeletionProtection: false
+  # MySQLInstance:
+  #   Type: AWS::RDS::DBInstance
+  #   DeletionPolicy: Delete
+  #   UpdateReplacePolicy: Delete
+  #   Properties:
+  #     Engine: mysql
+  #     EngineVersion: "8.4.10"
+  #     DBInstanceClass: db.t4g.micro
+  #     AllocatedStorage: "20"
+  #     StorageType: gp2
+  #     StorageEncrypted: true # uses the AWS-managed aws/rds KMS key: free (no KmsKeyId = no customer-managed key cost)
+  #     MultiAZ: false
+  #     PubliclyAccessible: false
+  #     DBName: AWSMYSQL8
+  #     MasterUsername: !Ref DBUsername
+  #     ManageMasterUserPassword: true # RDS creates the secret (AWS-managed key, no KMS cost) and deletes it with the DB
+  #     DBSubnetGroupName: !Ref DBSubnetGroup
+  #     VPCSecurityGroups:
+  #       - !Ref DBSecurityGroup
+  #     BackupRetentionPeriod: 0 # Disables automated backups: no backup storage fees
+  #     DeletionProtection: false
   
   DBSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
