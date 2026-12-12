@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Amazon RDS instance in DB subnet group. Deletion policy for DBinstances without DBClusterIdentifire are by default Snapshot. 
+  Hence deletion policy is kept as 'Delete'
+
+
+Parameters:
+  DBUsername:
+    Type: String
+    NoEcho: true
+  DBPassword:
+    Type: String
+    NoEcho: true  
+
+Resources:
+  MySQLInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    Properties:
+      Engine: mysql
+      EngineVersion: "8.4"
+      DBIntanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp2
+      MultiAZ: false
+      PubliclyAccessible: false
+      DBName: AWSMYSQL8
+      MasterUsername: !Ref DBUsername
+      MasterUserPassword: !Ref DBPassword
+      DBSubnetGroupName: !ImportValue ritiual-networking-PrivateDBSubnet1
+      VPCSecurityGroups:
+        - !Ref DBSecurityGroup
+      BackupRetentionPeriod: 0 # Disables automated backups for faster creation and zero backup storage fees
+      DeletionProtection: false      
+
+
+  DBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allowed traffic on port 3306 only from APP SG
+      VpcId: !ImportValue VPC
+      Tag:
+        - Key: Name 
+          Value: DB-SG
+    
+  
+  DBIngressRule1:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DBSecurityGroup
+      IpProtocol: tcp
+      FromPort: 3306
+      ToPort: 3306
+      CidrIp: 10.192.20.0/24
+
+  DBEngressRule1:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DBSecurityGroup
+      IpProtocol: tcp
+      FromPort: -1
+      ToPort: -1
+      CidrIp: 0.0.0.0/0
+
+  
+

@@ -223,6 +223,34 @@ Resources:
         - Key: Name
           Value: !Sub ${EnvironmentName} no-ingress-sg
 
+  ALBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SG created for Load balancer to receive HTTP traffic
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub ${EnvironmentName} ALB-SG
+
+  APPSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SG created for Application Server to receive HTTP traffic from ALB
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref ALBSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub ${EnvironmentName} APP-SG 
+
 Outputs:
   VPC:
     Description: A reference to the created VPC
@@ -283,3 +311,17 @@ Outputs:
     Value: !Ref NoIngressSecurityGroup
     Export:
       Name: !Sub ${AWS::StackName}-NoIngressSG
+
+  ALBSecurityGroup:
+    Description: Security group for ALB
+    Value: !Ref ALBSecurityGroup
+    Export:
+      Name: !Sub ${AWS::StackName}-ALB-SG
+
+  APPSecurityGroup:
+    Description: Security group for ALB
+    Value: !Ref ALBSecurityGroup
+    Export:
+      Name: !Sub ${AWS::StackName}-APP-SG
+
+  
