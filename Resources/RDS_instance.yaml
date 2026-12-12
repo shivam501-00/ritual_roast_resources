@@ -1,0 +1,76 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Amazon RDS MySQL instance in a DB subnet group. DBInstances without a
+  DBClusterIdentifier default to a Snapshot deletion policy, so it is set
+  to 'Delete' explicitly here (personal project, no backups).
+
+Parameters:
+  DBUsername:
+    Description: Master username (overridden by the pipeline at deploy time)
+    Type: String
+    NoEcho: true
+    Default: admin
+    AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,15}$'
+    ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
+
+Resources:
+  MySQLInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Engine: mysql
+      EngineVersion: "8.4.10"
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp2
+      StorageEncrypted: true # uses the AWS-managed aws/rds KMS key: free (no KmsKeyId = no customer-managed key cost)
+      MultiAZ: false
+      PubliclyAccessible: false
+      DBName: AWSMYSQL8
+      MasterUsername: !Ref DBUsername
+      ManageMasterUserPassword: true # RDS creates the secret (AWS-managed key, no KMS cost) and deletes it with the DB
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DBSecurityGroup
+      BackupRetentionPeriod: 0 # Disables automated backups: no backup storage fees
+      DeletionProtection: false
+  
+  DBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets for RDS (two AZs required)
+      SubnetIds:
+        - !ImportValue ritiual-networking-PrivateDBSubnet1
+        - !ImportValue ritiual-networking-PrivateDBSubnet2
+
+  DBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow MySQL (3306) only from the APP security group
+      VpcId: !ImportValue ritiual-networking-VPCID
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          SourceSecurityGroupId: !ImportValue ritiual-networking-APP-SG
+          Description: MySQL from app SG
+      Tags:
+        - Key: Name
+          Value: DB-SG
+
+Outputs:
+  DBEndpoint:
+    Description: MySQL endpoint address (use this as the DB host in the app)
+    Value: !GetAtt MySQLInstance.Endpoint.Address
+
+  DBPort:
+    Description: MySQL port
+    Value: !GetAtt MySQLInstance.Endpoint.Port
+
+  DBSecretArn:
+    Description: Secrets Manager secret (JSON with username and password) created by RDS
+    Value: !GetAtt MySQLInstance.MasterUserSecret.SecretArn
+    Export:
+      Name: !Sub ${AWS::StackName}-DBSecretArn
