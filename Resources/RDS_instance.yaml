@@ -5,37 +5,37 @@ Description: >
   DBClusterIdentifier default to a Snapshot deletion policy, so it is set
   to 'Delete' explicitly here (personal project, no backups).
 
-Parameters:
-  DBUsername:
-    Description: Master username (overridden by the pipeline at deploy time)
-    Type: String
-    NoEcho: true
-    Default: admin
-    AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,15}$'
-    ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
+# Parameters:
+#   DBUsername:
+#     Description: Master username (overridden by the pipeline at deploy time)
+#     Type: String
+#     NoEcho: true
+#     Default: admin
+#     AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,15}$'
+#     ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
 
 Resources:
-  MySQLInstance:
-    Type: AWS::RDS::DBInstance
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      Engine: mysql
-      EngineVersion: "8.4.10"
-      DBInstanceClass: db.t4g.micro
-      AllocatedStorage: "20"
-      StorageType: gp2
-      StorageEncrypted: true # uses the AWS-managed aws/rds KMS key: free (no KmsKeyId = no customer-managed key cost)
-      MultiAZ: false
-      PubliclyAccessible: false
-      DBName: AWSMYSQL8
-      MasterUsername: !Ref DBUsername
-      ManageMasterUserPassword: true # RDS creates the secret (AWS-managed key, no KMS cost) and deletes it with the DB
-      DBSubnetGroupName: !Ref DBSubnetGroup
-      VPCSecurityGroups:
-        - !Ref DBSecurityGroup
-      BackupRetentionPeriod: 0 # Disables automated backups: no backup storage fees
-      DeletionProtection: false
+  # MySQLInstance:
+  #   Type: AWS::RDS::DBInstance
+  #   DeletionPolicy: Delete
+  #   UpdateReplacePolicy: Delete
+  #   Properties:
+  #     Engine: mysql
+  #     EngineVersion: "8.4.10"
+  #     DBInstanceClass: db.t4g.micro
+  #     AllocatedStorage: "20"
+  #     StorageType: gp2
+  #     StorageEncrypted: true # uses the AWS-managed aws/rds KMS key: free (no KmsKeyId = no customer-managed key cost)
+  #     MultiAZ: false
+  #     PubliclyAccessible: false
+  #     DBName: AWSMYSQL8
+  #     MasterUsername: !Ref DBUsername
+  #     ManageMasterUserPassword: true # RDS creates the secret (AWS-managed key, no KMS cost) and deletes it with the DB
+  #     DBSubnetGroupName: !Ref DBSubnetGroup
+  #     VPCSecurityGroups:
+  #       - !Ref DBSecurityGroup
+  #     BackupRetentionPeriod: 0 # Disables automated backups: no backup storage fees
+  #     DeletionProtection: false
   
   DBSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
@@ -60,17 +60,17 @@ Resources:
         - Key: Name
           Value: DB-SG
 
-Outputs:
-  DBEndpoint:
-    Description: MySQL endpoint address (use this as the DB host in the app)
-    Value: !GetAtt MySQLInstance.Endpoint.Address
+# Outputs:
+#   DBEndpoint:
+#     Description: MySQL endpoint address (use this as the DB host in the app)
+#     Value: !GetAtt MySQLInstance.Endpoint.Address
 
-  DBPort:
-    Description: MySQL port
-    Value: !GetAtt MySQLInstance.Endpoint.Port
+#   DBPort:
+#     Description: MySQL port
+#     Value: !GetAtt MySQLInstance.Endpoint.Port
 
-  DBSecretArn:
-    Description: Secrets Manager secret (JSON with username and password) created by RDS
-    Value: !GetAtt MySQLInstance.MasterUserSecret.SecretArn
-    Export:
-      Name: !Sub ${AWS::StackName}-DBSecretArn
+#   DBSecretArn:
+#     Description: Secrets Manager secret (JSON with username and password) created by RDS
+#     Value: !GetAtt MySQLInstance.MasterUserSecret.SecretArn
+#     Export:
+#       Name: !Sub ${AWS::StackName}-DBSecretArn
