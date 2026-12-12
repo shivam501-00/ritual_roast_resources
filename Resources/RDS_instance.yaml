@@ -5,14 +5,14 @@ Description: >
   DBClusterIdentifier default to a Snapshot deletion policy, so it is set
   to 'Delete' explicitly here (personal project, no backups).
 
-Parameters:
-  DBUsername:
-    Description: Master username (overridden by the pipeline at deploy time)
-    Type: String
-    NoEcho: true
-    Default: admin
-    AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,15}$'
-    ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
+# Parameters:
+#   DBUsername:
+#     Description: Master username (overridden by the pipeline at deploy time)
+#     Type: String
+#     NoEcho: true
+#     Default: admin
+#     AllowedPattern: '^[a-zA-Z][a-zA-Z0-9_]{0,15}$'
+#     ConstraintDescription: 1-16 characters, start with a letter, letters/digits/underscore only
 
 Resources:
   # MySQLInstance:
@@ -60,17 +60,17 @@ Resources:
         - Key: Name
           Value: DB-SG
 
-Outputs:
-  DBEndpoint:
-    Description: MySQL endpoint address (use this as the DB host in the app)
-    Value: !GetAtt MySQLInstance.Endpoint.Address
+# Outputs:
+#   DBEndpoint:
+#     Description: MySQL endpoint address (use this as the DB host in the app)
+#     Value: !GetAtt MySQLInstance.Endpoint.Address
 
-  DBPort:
-    Description: MySQL port
-    Value: !GetAtt MySQLInstance.Endpoint.Port
+#   DBPort:
+#     Description: MySQL port
+#     Value: !GetAtt MySQLInstance.Endpoint.Port
 
-  DBSecretArn:
-    Description: Secrets Manager secret (JSON with username and password) created by RDS
-    Value: !GetAtt MySQLInstance.MasterUserSecret.SecretArn
-    Export:
-      Name: !Sub ${AWS::StackName}-DBSecretArn
+#   DBSecretArn:
+#     Description: Secrets Manager secret (JSON with username and password) created by RDS
+#     Value: !GetAtt MySQLInstance.MasterUserSecret.SecretArn
+#     Export:
+#       Name: !Sub ${AWS::StackName}-DBSecretArn
