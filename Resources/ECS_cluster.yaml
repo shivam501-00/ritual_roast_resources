@@ -5,53 +5,53 @@ Description: >
   subnets (public IP for outbound pulls only, no NAT gateway), accept traffic
   only from the ALB, and read the DB password from Secrets Manager. Updated ENdpoint of RDS
 
-Parameters:
-  ImageUri:
-    Description: Full image URI with tag, e.g. 123456789012.dkr.ecr.ap-south-1.amazonaws.com/app:abc123
-    Type: String
-    Default: 867732291744.dkr.ecr.ap-south-1.amazonaws.com/ritual_roast
+# Parameters:
+#   ImageUri:
+#     Description: Full image URI with tag, e.g. 123456789012.dkr.ecr.ap-south-1.amazonaws.com/app:abc123
+#     Type: String
+#     Default: 867732291744.dkr.ecr.ap-south-1.amazonaws.com/ritual_roast
 
-  ContainerPort:
-    Description: Port the container listens on (must match the ALB stack)
-    Type: Number
-    Default: 80
+#   ContainerPort:
+#     Description: Port the container listens on (must match the ALB stack)
+#     Type: Number
+#     Default: 80
 
-  Cpu:
-    Description: Task CPU units
-    Type: String
-    Default: "256"
-    AllowedValues: ["256", "512", "1024"]
+#   Cpu:
+#     Description: Task CPU units
+#     Type: String
+#     Default: "256"
+#     AllowedValues: ["256", "512", "1024"]
 
-  Memory:
-    Description: Task memory in MiB (must be a valid pair with Cpu)
-    Type: String
-    Default: "512"
+#   Memory:
+#     Description: Task memory in MiB (must be a valid pair with Cpu)
+#     Type: String
+#     Default: "512"
 
-  DesiredCount:
-    Description: Number of tasks to run
-    Type: Number
-    Default: 2
+#   DesiredCount:
+#     Description: Number of tasks to run
+#     Type: Number
+#     Default: 2
 
-  AlbStackName:
-    Description: Name of the ALB stack (to import the target group)
-    Type: String
-    Default: ritiual-Load-Balancer
+#   AlbStackName:
+#     Description: Name of the ALB stack (to import the target group)
+#     Type: String
+#     Default: ritiual-Load-Balancer
 
-  RdsStackName:
-    Description: Name of the RDS stack (to import the endpoint and secret)
-    Type: String
-    Default: ritiual-RDS-instance
+#   RdsStackName:
+#     Description: Name of the RDS stack (to import the endpoint and secret)
+#     Type: String
+#     Default: ritiual-RDS-instance
 
-  DBName:
-    Description: Database name created by the RDS stack
-    Type: String
-    Default: AWSMYSQL8
+#   DBName:
+#     Description: Database name created by the RDS stack
+#     Type: String
+#     Default: AWSMYSQL8
 
 Resources:
-  LogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      RetentionInDays: 3
+  # LogGroup:
+  #   Type: AWS::Logs::LogGroup
+  #   Properties:
+  #     RetentionInDays: 3
 
   # Used by ECS itself to pull the image, write logs and read the DB secret
   TaskExecutionRole:
@@ -66,105 +66,105 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
-      Policies:
-        - PolicyName: read-db-secret
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action: secretsmanager:GetSecretValue
-                Resource:
-                  Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
+      # Policies:
+      #   - PolicyName: read-db-secret
+      #     PolicyDocument:
+      #       Version: "2012-10-17"
+      #       Statement:
+      #         - Effect: Allow
+      #           Action: secretsmanager:GetSecretValue
+      #           Resource:
+      #             Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
 
-  Cluster:
-    Type: AWS::ECS::Cluster
+#   Cluster:
+#     Type: AWS::ECS::Cluster
 
-  TaskDefinition:
-    Type: AWS::ECS::TaskDefinition
-    Properties:
-      Family: !Sub ${AWS::StackName}-app
-      RequiresCompatibilities:
-        - FARGATE
-      NetworkMode: awsvpc
-      Cpu: !Ref Cpu
-      Memory: !Ref Memory
-      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
-      RuntimePlatform:
-        CpuArchitecture: X86_64 # change to ARM64 if the image was built on an ARM machine
-        OperatingSystemFamily: LINUX
-      ContainerDefinitions:
-        - Name: app
-          Image: !Ref ImageUri
-          Essential: true
-          PortMappings:
-            - ContainerPort: !Ref ContainerPort
-              Protocol: tcp
-          Environment:
-            - Name: DB_HOST
-              Value:
-                Fn::ImportValue: !Sub ${RdsStackName}-DBEndpoint
-            - Name: DB_PORT
-              Value: "3306"
-            - Name: DB_NAME
-              Value: !Ref DBName
-          Secrets:
-            # The RDS-managed secret is JSON: {"username": "...", "password": "..."}
-            - Name: DB_USER
-              ValueFrom: !Join
-                - ":"
-                - - Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
-                  - username
-                  - ""
-                  - ""
-            - Name: DB_PASSWORD
-              ValueFrom: !Join
-                - ":"
-                - - Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
-                  - password
-                  - ""
-                  - ""
-          LogConfiguration:
-            LogDriver: awslogs
-            Options:
-              awslogs-group: !Ref LogGroup
-              awslogs-region: !Ref AWS::Region
-              awslogs-stream-prefix: app
+#   TaskDefinition:
+#     Type: AWS::ECS::TaskDefinition
+#     Properties:
+#       Family: !Sub ${AWS::StackName}-app
+#       RequiresCompatibilities:
+#         - FARGATE
+#       NetworkMode: awsvpc
+#       Cpu: !Ref Cpu
+#       Memory: !Ref Memory
+#       ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+#       RuntimePlatform:
+#         CpuArchitecture: X86_64 # change to ARM64 if the image was built on an ARM machine
+#         OperatingSystemFamily: LINUX
+#       ContainerDefinitions:
+#         - Name: app
+#           Image: !Ref ImageUri
+#           Essential: true
+#           PortMappings:
+#             - ContainerPort: !Ref ContainerPort
+#               Protocol: tcp
+#           Environment:
+#             - Name: DB_HOST
+#               Value:
+#                 Fn::ImportValue: !Sub ${RdsStackName}-DBEndpoint
+#             - Name: DB_PORT
+#               Value: "3306"
+#             - Name: DB_NAME
+#               Value: !Ref DBName
+#           Secrets:
+#             # The RDS-managed secret is JSON: {"username": "...", "password": "..."}
+#             - Name: DB_USER
+#               ValueFrom: !Join
+#                 - ":"
+#                 - - Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
+#                   - username
+#                   - ""
+#                   - ""
+#             - Name: DB_PASSWORD
+#               ValueFrom: !Join
+#                 - ":"
+#                 - - Fn::ImportValue: !Sub ${RdsStackName}-DBSecretArn
+#                   - password
+#                   - ""
+#                   - ""
+#           LogConfiguration:
+#             LogDriver: awslogs
+#             Options:
+#               awslogs-group: !Ref LogGroup
+#               awslogs-region: !Ref AWS::Region
+#               awslogs-stream-prefix: app
 
-  Service:
-    Type: AWS::ECS::Service
-    Properties:
-      Cluster: !Ref Cluster
-      TaskDefinition: !Ref TaskDefinition
-      LaunchType: FARGATE
-      DesiredCount: !Ref DesiredCount
-      HealthCheckGracePeriodSeconds: 60
-      DeploymentConfiguration:
-        DeploymentCircuitBreaker:
-          Enable: true
-          Rollback: true # a bad image rolls back instead of looping forever
-      NetworkConfiguration:
-        AwsvpcConfiguration:
-          AssignPublicIp: ENABLED # outbound only; inbound is limited by the App SG
-          Subnets:
-            - !ImportValue ritiual-networking-PublicSubnet1
-            - !ImportValue ritiual-networking-PublicSubnet2
-          SecurityGroups:
-            - !ImportValue ritiual-networking-APP-SG
-      LoadBalancers:
-        - ContainerName: app
-          ContainerPort: !Ref ContainerPort
-          TargetGroupArn:
-            Fn::ImportValue: !Sub ${AlbStackName}-TargetGroupArn
+#   Service:
+#     Type: AWS::ECS::Service
+#     Properties:
+#       Cluster: !Ref Cluster
+#       TaskDefinition: !Ref TaskDefinition
+#       LaunchType: FARGATE
+#       DesiredCount: !Ref DesiredCount
+#       HealthCheckGracePeriodSeconds: 60
+#       DeploymentConfiguration:
+#         DeploymentCircuitBreaker:
+#           Enable: true
+#           Rollback: true # a bad image rolls back instead of looping forever
+#       NetworkConfiguration:
+#         AwsvpcConfiguration:
+#           AssignPublicIp: ENABLED # outbound only; inbound is limited by the App SG
+#           Subnets:
+#             - !ImportValue ritiual-networking-PublicSubnet1
+#             - !ImportValue ritiual-networking-PublicSubnet2
+#           SecurityGroups:
+#             - !ImportValue ritiual-networking-APP-SG
+#       LoadBalancers:
+#         - ContainerName: app
+#           ContainerPort: !Ref ContainerPort
+#           TargetGroupArn:
+#             Fn::ImportValue: !Sub ${AlbStackName}-TargetGroupArn
 
-Outputs:
-  ClusterName:
-    Description: ECS cluster name
-    Value: !Ref Cluster
+# Outputs:
+#   ClusterName:
+#     Description: ECS cluster name
+#     Value: !Ref Cluster
 
-  ServiceName:
-    Description: ECS service name
-    Value: !GetAtt Service.Name
+#   ServiceName:
+#     Description: ECS service name
+#     Value: !GetAtt Service.Name
 
-  LogGroupName:
-    Description: CloudWatch log group (check here if tasks fail to start)
-    Value: !Ref LogGroup
+#   LogGroupName:
+#     Description: CloudWatch log group (check here if tasks fail to start)
+#     Value: !Ref LogGroup
