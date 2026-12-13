@@ -1,0 +1,69 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Description: >
+  Application Load Balancer, HTTP listener and an IP target group for ECS Fargate.
+  Delete this stack when you are done: an ALB cannot be stopped, only deleted.
+
+Parameters:
+  ContainerPort:
+    Description: Port the container listens on
+    Type: Number
+    Default: 80
+
+  HealthCheckPath:
+    Description: Path the target group uses to check the app is healthy
+    Type: String
+    Default: /
+
+Resources:
+  ALB:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: application
+      Scheme: internet-facing
+      Subnets:
+        - !ImportValue ritiual-networking-PublicSubnet1
+        - !ImportValue ritiual-networking-PublicSubnet2
+      SecurityGroups:
+        - !ImportValue ritiual-networking-ALB-SG
+      Tags:
+        - Key: Name
+          Value: ritiual-alb
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !ImportValue ritiual-networking-VPCID
+      TargetType: ip # required for Fargate (awsvpc networking)
+      Protocol: HTTP
+      Port: !Ref ContainerPort
+      HealthCheckPath: !Ref HealthCheckPath
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      Matcher:
+        HttpCode: "200-399"
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: "30" # faster deployments and teardown
+
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ALB
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TargetGroup
+
+Outputs:
+  ALBDnsName:
+    Description: Open this in the browser (http://<dns-name>)
+    Value: !GetAtt ALB.DNSName
+
+  TargetGroupArn:
+    Description: Target group the ECS service registers its tasks with
+    Value: !Ref TargetGroup
+    Export:
+      Name: !Sub ${AWS::StackName}-TargetGroupArn
