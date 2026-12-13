@@ -3,7 +3,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   ECS cluster, Fargate task definition and service. Tasks run in the public
   subnets (public IP for outbound pulls only, no NAT gateway), accept traffic
-  only from the ALB, and read the DB password from Secrets Manager.
+  only from the ALB, and read the DB password from Secrets Manager. Updated ENdpoint of RDS
 
 Parameters:
   ImageUri:
