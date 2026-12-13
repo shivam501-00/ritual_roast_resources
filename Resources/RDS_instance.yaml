@@ -64,7 +64,8 @@ Outputs:
   DBEndpoint:
     Description: MySQL endpoint address (use this as the DB host in the app)
     Value: !GetAtt MySQLInstance.Endpoint.Address
-
+    Export: 
+      Name: !Sub ${AWS::StackName}-DBEndpoint 
   DBPort:
     Description: MySQL port
     Value: !GetAtt MySQLInstance.Endpoint.Port
